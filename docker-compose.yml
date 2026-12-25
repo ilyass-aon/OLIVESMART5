@@ -74,6 +74,43 @@ services:
     networks:
       - olivesmart_net
 
+  data-feature-service:
+    build:
+      context: ./services/data-feature-service
+    container_name: olivesmart-data-feature
+    environment:
+      SERVER_PORT: 8082
+      DB_URL: jdbc:postgresql://postgres:5432/data_feature_db
+      POSTGRES_USER: ${POSTGRES_USER:-olivesmart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-olivesmart_dev}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-olivesmart}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-olivesmart_mq}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public.pem
+      CSV_DEFAULT_PATH: /data/raw/dataset_10pays.csv
+      NASA_POWER_API_URL: ${NASA_POWER_API_URL:-https://power.larc.nasa.gov/api/temporal/monthly/point}
+      FAOSTAT_API_URL: ${FAOSTAT_API_URL:-https://fenixservices.fao.org/faostat/api/v1/en/data/QCL}
+      FARM_HARVEST_URL: http://farm-harvest-service:8081
+    ports:
+      - "8082:8082"
+    volumes:
+      - ./keys/public.pem:/run/keys/public.pem:ro
+      - ./data/raw:/data/raw:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    networks:
+      - olivesmart_net
+
 volumes:
   postgres_data:
   rabbitmq_data:

@@ -13,7 +13,7 @@
 
 - [x] **Étape 1** — Socle d'infrastructure (Docker Compose, PostgreSQL/PostGIS, RabbitMQ, clés RS256, arborescence)
 - [x] **Étape 2** — `farm-harvest-service` (Auth JWT RS256, exploitations, parcelles PostGIS, récoltes P1)
-- [ ] **Étape 3** — `data-feature-service` (Ingestion CSV `dataset10pays`, NASA POWER, FAOSTAT, features anti-fuite)
+- [x] **Étape 3** — `data-feature-service` (Ingestion CSV `dataset10pays`, NASA POWER, FAOSTAT, features anti-fuite)
 - [ ] **Étape 4** — `yield-ml-worker` (FastAPI, XGBoost, Split Conformal 90 %, SHAP, RabbitMQ, JWT RS256)
 - [ ] **Étape 5** — `forecast-planning-service` (Prévisions P2 `202 Accepted`, scénarios P3, écarts et notifications)
 - [ ] **Étape 6** — `frontend` (Next.js 15, TypeScript, Tailwind CSS, Leaflet, intégration API)
@@ -325,7 +325,7 @@ Codes HTTP utilisés : `200`, `201`, `202`, `400` (validation DTO), `401` (JWT a
 ---
 
 ### Étape 3 — `data-feature-service` (CSV `dataset10pays`, NASA POWER, FAOSTAT, Features anti-fuite)
-- [ ] **Statut : À faire**
+- [x] **Statut : Terminé**
 - **Objectif** : Recevoir les données (`dataset10pays.csv`, API NASA POWER, API FAOSTAT), consommer `parcel.created`/`parcel.updated`/`harvest.validated`, exposer `/api/data/training-dataset` et construire les `FeatureSet` strictement `< forecastDate`.
 - **Prérequis** : Étape 2 validée + fichier `data/raw/dataset10pays.csv` placé par l'utilisateur.
 - **Point d'arrêt obligatoire** : Lire les 5 premières lignes de `data/raw/dataset10pays.csv` avant de coder le parseur. Si le schéma réel nécessite un mapping particulier, demander confirmation à l'utilisateur.

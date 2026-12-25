@@ -33,8 +33,10 @@ Le projet implémente le cœur métier d'OliveSmart [OLV-5] en **français** ave
 - **Sources de données externes exclues** : FAO WaPOR, Sentinel-2. Seules les sources **CSV local (`dataset10pays`) + NASA POWER + FAOSTAT** sont implémentées.
 - **Modèles et protocoles ML exclus** : Optuna, CatBoost, PyTorch MLP, études d'ablation, comparaison multi-modèles et analyse de biais régional. Seul **XGBoost** est utilisé, accompagné d'un **intervalle conforme à 90 %** et des **valeurs SHAP**.
 
-**Point d'attention / Élément manquant à l'initialisation :**
-- Le fichier source réel **`data/raw/dataset10pays.csv`** n'est pas présent dans le dépôt au démarrage. L'utilisateur doit le placer dans `data/raw/dataset10pays.csv` avant l'Étape 3. **Règle d'arrêt** : à l'Étape 3, inspecter l'en-tête réel de `dataset10pays.csv` ; si une colonne attendue diffère ou manque, s'arrêter et demander validation à l'utilisateur avant de coder le parseur.
+**Point d'attention / Données & alignement :**
+- Le fichier source réel est **`data/raw/dataset_10pays.csv`** (3 960 lignes × 18 colonnes, 330 campagnes `(pays, recolte)` × 12 mois). Le CSV brut ne doit **jamais** être modifié.
+- **Correction Maroc (non confirmée par API FAOSTAT QCL)** : `fenixservices.fao.org` a renvoyé un timeout et `faostatservices.fao.org` un HTTP `401` lors de la vérification des rendements 1995–1997. La correction est appliquée dans le pipeline (sans modifier le CSV brut) : réalignement `recolte == annee_fao` (fenêtre climatique `nov(Y-1) → oct(Y)` associée à `annee_fao = Y`). Résultat : **329 campagnes alignées**, puis **309 campagnes valides** après exclusion des campagnes sans `y1` ou `y2` réels (9 pays × 31 `[1992–2022]` + Maroc × 30 `[1992–2021]`).
+- **Avertissement obligatoire** : L'API, l'interface et le `README.md` doivent indiquer explicitement que la prévision issue de ce modèle est une **estimation à l'échelle nationale**, pas une mesure propre à la parcelle.
 
 ### 1.2 Stack et versions exactes
 
@@ -70,7 +72,7 @@ projet/
 │       └── init-databases.sql     # Crée farm_harvest_db, data_feature_db, forecast_planning_db + PostGIS
 ├── data/
 │   └── raw/
-│       └── dataset10pays.csv      # À fournir par l'utilisateur (non commité si volumineux)
+│       └── dataset_10pays.csv     # CSV brut (ne jamais modifier, non commité)
 ├── services/
 │   ├── farm-harvest-service/
 │   │   ├── Dockerfile
@@ -212,20 +214,22 @@ Codes HTTP utilisés : `200`, `201`, `202`, `400` (validation DTO), `401` (JWT a
      - Réponse `200` : statut `VALIDEE`, publie `harvest.validated`.
 
 2. **`data-feature-service` (`:8082`)**
-   - `POST /api/data/import-csv` (multipart `file` ou chemin serveur configuré `dataset10pays.csv`) → **synchrone, renvoie `200`** avec résumé `DataIngestionJob`.
+   - `POST /api/data/import-csv` (multipart `file` ou chemin serveur configuré `data/raw/dataset_10pays.csv`) → **synchrone, renvoie `200`** avec résumé `DataIngestionJob`. Ne modifie pas le CSV brut ; applique le réalignement Maroc (`recolte == annee_fao`, noté non confirmé par FAOSTAT QCL).
    - `POST /api/data/sync/nasa-power`
      - Requête : `{"parcelId":"...","startDate":"2025-01-01","endDate":"2026-10-31"}`
      - Réponse `200` : nombre d'observations mensuelles/journalières insérées.
    - `POST /api/data/sync/faostat`
      - Requête : `{"countryCode":"MAR","startYear":2015,"endYear":2025}`
    - `GET /api/data/training-dataset` (appelé par `yield-ml-worker` avec JWT `DATA_SCIENTIST`/`ADMIN`)
-     - Réponse `200` : liste JSON des lignes d'entraînement fusionnées (CSV + historiques validés + climat/FAOSTAT).
+     - Réponse `200` : liste JSON des campagnes agrégées (1 ligne par `(pays, recolte)`, 309 campagnes avec `y1`/`y2` réels recalculés par pays ; `NDVI`, `jours_froids`, `jours_30`, `jours_35` et `annee_fao` exclus).
    - `POST /api/feature-sets`
-     - Requête : `{"parcelId":"...","campaignYear":2026,"forecastDate":"2026-09-01","horizonMonths":3}`
+     - Requête : `{"parcelId":"...","campaignYear":2026,"forecastDate":"2026-08-01","horizonMonths":3}`
      - Droits : `AGRICULTEUR` autorisé uniquement pour ses parcelles (`parcel_ids` du JWT), `AGRONOME`, `DATA_SCIENTIST`, `ADMIN` pour toutes.
-     - Règle stricte **anti-fuite** : n'agrège que `climate_observations.observation_date < forecastDate` et `validated_harvest_history.harvest_date < forecastDate`.
-     - Le mapping exact des features (CSV `dataset10pays.csv`, NASA POWER, FAOSTAT, `feature_sets`) sera figé à l'Étape 3 après analyse du CSV réel et validation de l'utilisateur.
-     - Réponse `201` : `{"id":"...","parcelId":"...","features":{...}}` (si `parcel_replicas` absent, fallback synchrone `GET http://farm-harvest-service:8081/api/parcels/{id}` avec propagation du header `Authorization`).
+     - **`forecastDate` figées par horizon** : **`1er mai` (`6m`)**, **`1er août` (`3m`)**, **`1er octobre` (`1m`)** de l'année de récolte `N`. N'utilise que les mois depuis **novembre `N-1`** et **strictement `< forecastDate`**.
+     - **Features retenues** : `t2m_mean`, `t2m_max_mean`, `t2m_min_mean`, `pluie_total_mm`, `rh2m_mean`, `rayonnement_mean`, `y1_kg_ha`, `y2_kg_ha`, `pays`, `horizon_months`.
+     - **`y1_kg_ha` et `y2_kg_ha`** viennent **toujours des rendements nationaux FAOSTAT** (à l'entraînement comme à l'inférence), jamais mélangés avec les rendements de parcelle.
+     - **Exclues** : `NDVI`, `jours_froids`, `jours_30`, `jours_35`, `annee_fao`.
+     - Réponse `201` : `{"id":"...","parcelId":"...","scope":"NATIONALE","disclaimer":"Estimation a l'echelle nationale, pas une mesure propre a la parcelle.","features":{...}}` (si `parcel_replicas` absent, fallback synchrone `GET http://farm-harvest-service:8081/api/parcels/{id}` avec propagation du header `Authorization`).
 
 3. **`forecast-planning-service` (`:8083`)**
    - `POST /api/yield-forecasts`
@@ -245,8 +249,8 @@ Codes HTTP utilisés : `200`, `201`, `202`, `400` (validation DTO), `401` (JWT a
    - `POST /ml/train` (JWT `DATA_SCIENTIST` ou `ADMIN`)
      - Requête : corps vide `{}` (aucune URL passée par le client). Le worker utilise la variable d'environnement `DATA_FEATURE_URL` (ex. `http://data-feature-service:8082/api/data/training-dataset`) et transmet le token Bearer reçu pour appeler `data-feature-service`, sans jamais toucher aux bases PostgreSQL.
      - **Seuil minimal** : `>= 50` lignes valides (sinon `422`).
-     - **Intervalle conforme 90 %** : split train (80 %) / calibration (20 %), calcul des résidus $|y_i - \hat{y}_i|$ sur calibration, quantile $q_{0.90}$ avec facteur fini $\lceil (n+1) \cdot 0.90 \rceil / n$, sauvegardé dans `model_meta.json`.
-     - Réponse `200` : `{"modelVersion":"...","samplesCount":120,"rmse":412.3,"mae":310.1,"r2":0.84,"conformalQ90":730.5}`
+     - **Intervalle conforme 90 % & évaluation** : découpage temporel train / calibration / test **par année (`recolte`)**, calcul des résidus $|y_i - \hat{y}_i|$ sur calibration, quantile $q_{0.90}$ avec facteur fini $\lceil (n+1) \cdot 0.90 \rceil / n$, sauvegardé dans `model_meta.json`. Compare **XGBoost** à la **baseline `y1`** et rapporte la **couverture réelle de l'intervalle 90 %** sur le test, même si les résultats sont faibles.
+     - Réponse `200` : `{"modelVersion":"...","scope":"NATIONALE","disclaimer":"Estimation a l'echelle nationale, pas une mesure propre a la parcelle.","samplesCount":309,"rmse":...,"mae":...,"r2":...,"baselineY1Rmse":...,"baselineY1Mae":...,"conformalQ90":...,"actualCoverage90":...}`
    - `GET /ml/metrics` (JWT authentifié) → retourne `model_meta.json`.
 
 ---

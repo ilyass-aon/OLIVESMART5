@@ -12,7 +12,7 @@
 ## Suivi d'avancement global
 
 - [x] **Étape 1** — Socle d'infrastructure (Docker Compose, PostgreSQL/PostGIS, RabbitMQ, clés RS256, arborescence)
-- [ ] **Étape 2** — `farm-harvest-service` (Auth JWT RS256, exploitations, parcelles PostGIS, récoltes P1)
+- [x] **Étape 2** — `farm-harvest-service` (Auth JWT RS256, exploitations, parcelles PostGIS, récoltes P1)
 - [ ] **Étape 3** — `data-feature-service` (Ingestion CSV `dataset10pays`, NASA POWER, FAOSTAT, features anti-fuite)
 - [ ] **Étape 4** — `yield-ml-worker` (FastAPI, XGBoost, Split Conformal 90 %, SHAP, RabbitMQ, JWT RS256)
 - [ ] **Étape 5** — `forecast-planning-service` (Prévisions P2 `202 Accepted`, scénarios P3, écarts et notifications)
@@ -295,7 +295,7 @@ Codes HTTP utilisés : `200`, `201`, `202`, `400` (validation DTO), `401` (JWT a
 ---
 
 ### Étape 2 — `farm-harvest-service` (Auth RS256, Exploitations, Parcelles PostGIS, Récoltes P1)
-- [ ] **Statut : À faire**
+- [x] **Statut : Terminé**
 - **Objectif** : Implémenter l'authentification JWT RS256, le CRUD exploitations/parcelles PostGIS, la déclaration et validation des récoltes (P1) avec publication RabbitMQ (`parcel.created`, `parcel.updated`, `harvest.validated`).
 - **Prérequis** : Étape 1 validée.
 - **Fichiers à créer** :

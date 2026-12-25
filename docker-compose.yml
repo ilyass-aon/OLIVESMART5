@@ -40,6 +40,40 @@ services:
     networks:
       - olivesmart_net
 
+  farm-harvest-service:
+    build:
+      context: ./services/farm-harvest-service
+    container_name: olivesmart-farm-harvest
+    environment:
+      SERVER_PORT: 8081
+      DB_URL: jdbc:postgresql://postgres:5432/farm_harvest_db
+      POSTGRES_USER: ${POSTGRES_USER:-olivesmart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-olivesmart_dev}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-olivesmart}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-olivesmart_mq}
+      JWT_PRIVATE_KEY_PATH: /run/keys/private.pem
+      JWT_PUBLIC_KEY_PATH: /run/keys/public.pem
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./keys/private.pem:/run/keys/private.pem:ro
+      - ./keys/public.pem:/run/keys/public.pem:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    networks:
+      - olivesmart_net
+
 volumes:
   postgres_data:
   rabbitmq_data:

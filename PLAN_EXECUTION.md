@@ -14,7 +14,7 @@
 - [x] **Étape 1** — Socle d'infrastructure (Docker Compose, PostgreSQL/PostGIS, RabbitMQ, clés RS256, arborescence)
 - [x] **Étape 2** — `farm-harvest-service` (Auth JWT RS256, exploitations, parcelles PostGIS, récoltes P1)
 - [x] **Étape 3** — `data-feature-service` (Ingestion CSV `dataset10pays`, NASA POWER, FAOSTAT, features anti-fuite)
-- [ ] **Étape 4** — `yield-ml-worker` (FastAPI, XGBoost, Split Conformal 90 %, SHAP, RabbitMQ, JWT RS256)
+- [x] **Étape 4** — `yield-ml-worker` (FastAPI, XGBoost, Split Conformal 90 %, SHAP, RabbitMQ, JWT RS256)
 - [ ] **Étape 5** — `forecast-planning-service` (Prévisions P2 `202 Accepted`, scénarios P3, écarts et notifications)
 - [ ] **Étape 6** — `frontend` (Next.js 15, TypeScript, Tailwind CSS, Leaflet, intégration API)
 - [ ] **Étape 7** — Test de bout en bout (Scénario complet P1 → P2 → P3, vérification sécurité et résilience)
@@ -35,7 +35,8 @@ Le projet implémente le cœur métier d'OliveSmart [OLV-5] en **français** ave
 
 **Point d'attention / Données & alignement :**
 - Le fichier source réel est **`data/raw/dataset_10pays.csv`** (3 960 lignes × 18 colonnes, 330 campagnes `(pays, recolte)` × 12 mois). Le CSV brut ne doit **jamais** être modifié.
-- **Correction Maroc (non confirmée par API FAOSTAT QCL)** : `fenixservices.fao.org` a renvoyé un timeout et `faostatservices.fao.org` un HTTP `401` lors de la vérification des rendements 1995–1997. La correction est appliquée dans le pipeline (sans modifier le CSV brut) : réalignement `recolte == annee_fao` (fenêtre climatique `nov(Y-1) → oct(Y)` associée à `annee_fao = Y`). Résultat : **329 campagnes alignées**, puis **309 campagnes valides** après exclusion des campagnes sans `y1` ou `y2` réels (9 pays × 31 `[1992–2022]` + Maroc × 30 `[1992–2021]`).
+- **Correction Maroc (non confirmée par API FAOSTAT QCL)** : `fenixservices.fao.org` a renvoyé un timeout puis HTTP `521` (via `POST /api/data/sync/faostat`) et `faostatservices.fao.org` un HTTP `401` lors de la vérification des rendements 1995–1997. La correction est appliquée dans le pipeline (sans modifier le CSV brut) : réalignement `recolte == annee_fao` (fenêtre climatique `nov(Y-1) → oct(Y)` associée à `annee_fao = Y`). Résultat : **329 campagnes alignées**, puis **309 campagnes valides** après exclusion des campagnes sans `y1` ou `y2` réels (9 pays × 31 `[1992–2022]` + Maroc × 30 `[1992–2021]`).
+- **Limite importante sur `y1`** : le rendement national `y1` (campagne `N-1`) peut ne pas être encore publié officiellement par FAOSTAT à la date de prévision de la campagne `N` (en particulier à l'horizon `6m`, le 1er mai).
 - **Avertissement obligatoire** : L'API, l'interface et le `README.md` doivent indiquer explicitement que la prévision issue de ce modèle est une **estimation à l'échelle nationale**, pas une mesure propre à la parcelle.
 
 ### 1.2 Stack et versions exactes
@@ -353,7 +354,7 @@ Codes HTTP utilisés : `200`, `201`, `202`, `400` (validation DTO), `401` (JWT a
 ---
 
 ### Étape 4 — `yield-ml-worker` (FastAPI, XGBoost, Split Conformal 90 %, SHAP)
-- [ ] **Statut : À faire**
+- [x] **Statut : Terminé**
 - **Objectif** : Implémenter le worker Python FastAPI qui entraîne un modèle **XGBoost** via `GET /api/data/training-dataset` (sans accès PostgreSQL), calcule l'intervalle conforme à 90 % et les valeurs SHAP, et traite `forecast.requested` → `forecast.completed`.
 - **Prérequis** : Étape 3 validée.
 - **Fichiers à créer** :

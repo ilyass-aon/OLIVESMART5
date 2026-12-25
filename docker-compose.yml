@@ -111,7 +111,42 @@ services:
     networks:
       - olivesmart_net
 
+  yield-ml-worker:
+    build:
+      context: ./services/yield-ml-worker
+    container_name: olivesmart-ml-worker
+    environment:
+      JWT_PUBLIC_KEY_PATH: /run/keys/public.pem
+      DATA_FEATURE_URL: ${DATA_FEATURE_URL:-http://data-feature-service:8082/api/data/training-dataset}
+      MODEL_DIR: /app/models
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-olivesmart}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-olivesmart_mq}
+      ENABLE_CONSUMER: "true"
+      TRAIN_END_YEAR: "2012"
+      CAL_END_YEAR: "2017"
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./keys/public.pem:/run/keys/public.pem:ro
+      - ml_models_data:/app/models
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      data-feature-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8090/health')\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - olivesmart_net
+
 volumes:
+  ml_models_data:
   postgres_data:
   rabbitmq_data:
 

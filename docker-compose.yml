@@ -145,6 +145,47 @@ services:
     networks:
       - olivesmart_net
 
+  forecast-planning-service:
+    build:
+      context: ./services/forecast-planning-service
+    container_name: olivesmart-forecast-planning
+    environment:
+      SERVER_PORT: 8083
+      DB_URL: jdbc:postgresql://postgres:5432/forecast_planning_db
+      POSTGRES_USER: ${POSTGRES_USER:-olivesmart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-olivesmart_dev}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-olivesmart}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-olivesmart_mq}
+      JWT_PUBLIC_KEY_PATH: /run/keys/public.pem
+      DATA_FEATURE_BASE_URL: http://data-feature-service:8082
+      FARM_HARVEST_URL: http://farm-harvest-service:8081
+      ML_WORKER_URL: http://yield-ml-worker:8090
+      PLANNING_KG_PER_WORKER_DAY: ${PLANNING_KG_PER_WORKER_DAY:-800}
+      PLANNING_KG_PER_WORKER_HOUR: ${PLANNING_KG_PER_WORKER_HOUR:-80}
+    ports:
+      - "8083:8083"
+    volumes:
+      - ./keys/public.pem:/run/keys/public.pem:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      data-feature-service:
+        condition: service_healthy
+      yield-ml-worker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    networks:
+      - olivesmart_net
+
 volumes:
   ml_models_data:
   postgres_data:

@@ -15,7 +15,7 @@
 - [x] **Étape 2** — `farm-harvest-service` (Auth JWT RS256, exploitations, parcelles PostGIS, récoltes P1)
 - [x] **Étape 3** — `data-feature-service` (Ingestion CSV `dataset10pays`, NASA POWER, FAOSTAT, features anti-fuite)
 - [x] **Étape 4** — `yield-ml-worker` (FastAPI, XGBoost, Split Conformal 90 %, SHAP, RabbitMQ, JWT RS256)
-- [ ] **Étape 5** — `forecast-planning-service` (Prévisions P2 `202 Accepted`, scénarios P3, écarts et notifications)
+- [x] **Étape 5** — `forecast-planning-service` (Prévisions P2 `202 Accepted`, scénarios P3, écarts et notifications)
 - [ ] **Étape 6** — `frontend` (Next.js 15, TypeScript, Tailwind CSS, Leaflet, intégration API)
 - [ ] **Étape 7** — Test de bout en bout (Scénario complet P1 → P2 → P3, vérification sécurité et résilience)
 
@@ -177,7 +177,7 @@ projet/
 - **`feature_sets`** : `id UUID PK`, `parcel_id UUID NOT NULL`, `campaign_year INTEGER NOT NULL`, `forecast_date DATE NOT NULL`, `horizon_months INTEGER NOT NULL CHECK (horizon_months IN (1, 3, 6))`, `features_json JSONB NOT NULL`, `created_at TIMESTAMPTZ NOT NULL`.
 
 #### Base 3 : `forecast_planning_db` (`forecast-planning-service`)
-- **`yield_forecasts`** : `id UUID PK`, `parcel_id UUID NOT NULL`, `campaign_year INTEGER NOT NULL`, `forecast_date DATE NOT NULL`, `horizon_months INTEGER NOT NULL`, `feature_set_id UUID NOT NULL`, `status VARCHAR(20) NOT NULL` (`EN_ATTENTE|TERMINE|ECHEC`), `predicted_yield_kg_ha DOUBLE PRECISION`, `lower_bound_90 DOUBLE PRECISION`, `upper_bound_90 DOUBLE PRECISION`, `shap_values_json JSONB`, `model_version VARCHAR(64)`, `error_message TEXT`, `created_at TIMESTAMPTZ NOT NULL`, `completed_at TIMESTAMPTZ`.
+- **`yield_forecasts`** : `id UUID PK`, `parcel_id UUID NOT NULL`, `campaign_year INTEGER NOT NULL`, `forecast_date DATE NOT NULL`, `horizon_months INTEGER NOT NULL`, `feature_set_id UUID NOT NULL`, `country VARCHAR(80)`, `status VARCHAR(20) NOT NULL` (`EN_ATTENTE|TERMINE|ECHEC`), `predicted_yield_kg_ha DOUBLE PRECISION`, `baseline_y1_kg_ha DOUBLE PRECISION`, `lower_bound_90 DOUBLE PRECISION`, `upper_bound_90 DOUBLE PRECISION`, `shap_values_json JSONB`, `warnings_json JSONB`, `model_version VARCHAR(64)`, `error_message TEXT`, `created_at TIMESTAMPTZ NOT NULL`, `completed_at TIMESTAMPTZ`.
 - **`harvest_plans`** : `id UUID PK`, `parcel_id UUID NOT NULL`, `campaign_year INTEGER NOT NULL`, `forecast_id UUID NOT NULL REFERENCES yield_forecasts(id)`, `area_ha DOUBLE PRECISION NOT NULL`, `created_at TIMESTAMPTZ NOT NULL`, `UNIQUE (parcel_id, campaign_year)`.
 - **`harvest_scenarios`** : `id UUID PK`, `plan_id UUID NOT NULL REFERENCES harvest_plans(id) ON DELETE CASCADE`, `scenario_type VARCHAR(20) NOT NULL` (`PRUDENT|MEDIAN|OPTIMISTE`), `yield_kg_ha DOUBLE PRECISION NOT NULL`, `estimated_kg DOUBLE PRECISION NOT NULL`, `estimated_workers INTEGER NOT NULL`, `estimated_days INTEGER NOT NULL`, `logistics_notes TEXT`.
 - **`notifications`** : `id UUID PK`, `user_id UUID`, `parcel_id UUID NOT NULL`, `event_type VARCHAR(40) NOT NULL`, `title VARCHAR(160) NOT NULL`, `message TEXT NOT NULL`, `is_read BOOLEAN NOT NULL DEFAULT FALSE`, `idempotency_key VARCHAR(120) UNIQUE NOT NULL`, `created_at TIMESTAMPTZ NOT NULL`.
@@ -237,7 +237,7 @@ Codes HTTP utilisés : `200`, `201`, `202`, `400` (validation DTO), `401` (JWT a
      - Requête : `{"parcelId":"...","campaignYear":2026,"forecastDate":"2026-09-01","horizonMonths":3}`
      - Réponse **`202 Accepted`** : `{"id":"...","status":"EN_ATTENTE"}` (appelle `POST /api/feature-sets` sur `data-feature-service`, crée l'enregistrement `EN_ATTENTE`, publie `forecast.requested`).
    - `GET /api/yield-forecasts/{id}`
-     - Réponse `200` : `{"id":"...","status":"TERMINE","predictedYieldKgHa":3850.5,"lowerBound90":3120.0,"upperBound90":4581.0,"shapValues":{"precip_spring_mm":245.2,"temp_mean_summer":-110.4},"modelVersion":"xgb-20261225-v1"}`
+     - Réponse `200` : `{"id":"...","status":"TERMINE","scope":"NATIONALE","disclaimer":"Estimation a l'echelle nationale, pas une mesure propre a la parcelle.","predictedYieldKgHa":3850.5,"baselineY1KgHa":3600.0,"lowerBound90":3120.0,"upperBound90":4581.0,"shapValues":{"precip_spring_mm":245.2,"temp_mean_summer":-110.4},"warnings":["...calcules dynamiquement depuis /ml/metrics..."],"modelVersion":"xgb-20261225-v1"}`
    - `POST /api/plans/generate`
      - Requête : `{"parcelId":"...","campaignYear":2026,"forecastId":"..."}`
      - Récupération de `areaHa` : `forecast-planning-service` appelle `GET http://farm-harvest-service:8081/api/parcels/{id}` en propageant le header `Authorization` (JWT).
@@ -379,7 +379,7 @@ Codes HTTP utilisés : `200`, `201`, `202`, `400` (validation DTO), `401` (JWT a
 ---
 
 ### Étape 5 — `forecast-planning-service` (Prévisions P2, Scénarios P3, Alertes)
-- [ ] **Statut : À faire**
+- [x] **Statut : Terminé**
 - **Objectif** : Orchestrer les prévisions asynchrones (`202 Accepted`), générer les scénarios `PRUDENT`/`MÉDIAN`/`OPTIMISTE`, détecter les écarts prévu/réel à la réception de `harvest.validated` et créer les notifications idempotentes.
 - **Prérequis** : Étape 4 validée.
 - **Fichiers à créer** :

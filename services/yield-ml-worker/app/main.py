@@ -3,6 +3,7 @@ from typing import Any, Dict
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import require_roles, verify_token
 from app.config import settings
@@ -30,6 +31,14 @@ app = FastAPI(
     description="Worker FastAPI XGBoost + Split Conformal 90 % + SHAP (estimation a l'echelle nationale).",
     version="0.1.0",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 

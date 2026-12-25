@@ -16,7 +16,7 @@
 - [x] **Étape 3** — `data-feature-service` (Ingestion CSV `dataset10pays`, NASA POWER, FAOSTAT, features anti-fuite)
 - [x] **Étape 4** — `yield-ml-worker` (FastAPI, XGBoost, Split Conformal 90 %, SHAP, RabbitMQ, JWT RS256)
 - [x] **Étape 5** — `forecast-planning-service` (Prévisions P2 `202 Accepted`, scénarios P3, écarts et notifications)
-- [ ] **Étape 6** — `frontend` (Next.js 15, TypeScript, Tailwind CSS, Leaflet, intégration API)
+- [x] **Étape 6** — `frontend` (Next.js 15, TypeScript, Tailwind CSS, Leaflet, intégration API)
 - [ ] **Étape 7** — Test de bout en bout (Scénario complet P1 → P2 → P3, vérification sécurité et résilience)
 
 ---
@@ -407,7 +407,7 @@ Codes HTTP utilisés : `200`, `201`, `202`, `400` (validation DTO), `401` (JWT a
 ---
 
 ### Étape 6 — `frontend` (Next.js 15, TypeScript, Leaflet)
-- [ ] **Statut : À faire**
+- [x] **Statut : Terminé**
 - **Objectif** : Construire l'interface web en français couvrant connexion JWT, carte Leaflet des parcelles, récoltes P1, import/sync données, prévisions P2 (intervalle 90 % + graphique SHAP), scénarios P3 et centre d'alertes.
   - Note URL backend depuis le navigateur / hôte : `farm-harvest-service` est exposé sur `http://localhost:18081` (port interne Docker `8081`).
 - **Prérequis** : Étape 5 validée.

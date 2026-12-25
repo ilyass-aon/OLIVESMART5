@@ -186,6 +186,25 @@ services:
     networks:
       - olivesmart_net
 
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_FARM_HARVEST_URL: http://localhost:18081
+        NEXT_PUBLIC_DATA_FEATURE_URL: http://localhost:8082
+        NEXT_PUBLIC_FORECAST_PLANNING_URL: http://localhost:8083
+        NEXT_PUBLIC_ML_WORKER_URL: http://localhost:8090
+    container_name: olivesmart-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - farm-harvest-service
+      - data-feature-service
+      - forecast-planning-service
+      - yield-ml-worker
+    networks:
+      - olivesmart_net
+
 volumes:
   ml_models_data:
   postgres_data:

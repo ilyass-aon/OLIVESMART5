@@ -56,7 +56,7 @@ services:
       JWT_PRIVATE_KEY_PATH: /run/keys/private.pem
       JWT_PUBLIC_KEY_PATH: /run/keys/public.pem
     ports:
-      - "8081:8081"
+      - "18081:8081"
     volumes:
       - ./keys/private.pem:/run/keys/private.pem:ro
       - ./keys/public.pem:/run/keys/public.pem:ro

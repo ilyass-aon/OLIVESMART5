@@ -197,7 +197,7 @@ Codes HTTP utilisés : `200`, `201`, `202`, `400` (validation DTO), `401` (JWT a
 
 #### Exemples clés par service
 
-1. **`farm-harvest-service` (`:8081`)**
+1. **`farm-harvest-service` (interne `:8081`, hôte / frontend `http://localhost:18081`)**
    - `POST /api/auth/login`
      - Requête : `{"username":"farmer1","password":"farmer123"}`
      - Réponse `200` : `{"token":"eyJhbGciOiJSUzI1NiJ9...","role":"AGRICULTEUR","parcelIds":["..."]}`
@@ -404,6 +404,7 @@ Codes HTTP utilisés : `200`, `201`, `202`, `400` (validation DTO), `401` (JWT a
 ### Étape 6 — `frontend` (Next.js 15, TypeScript, Leaflet)
 - [ ] **Statut : À faire**
 - **Objectif** : Construire l'interface web en français couvrant connexion JWT, carte Leaflet des parcelles, récoltes P1, import/sync données, prévisions P2 (intervalle 90 % + graphique SHAP), scénarios P3 et centre d'alertes.
+  - Note URL backend depuis le navigateur / hôte : `farm-harvest-service` est exposé sur `http://localhost:18081` (port interne Docker `8081`).
 - **Prérequis** : Étape 5 validée.
 - **Fichiers à créer** :
   - `frontend/package.json`, `Dockerfile`, `tsconfig.json`, `tailwind.config.ts`
